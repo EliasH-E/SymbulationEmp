@@ -343,3 +343,107 @@ TEST_CASE("CPUState and SGPHost always have the same location","[sgp]"){
     REQUIRE(host->GetHardware().GetCPUState().GetLocation().GetIndex() == host->GetLocation().GetIndex());
   }
 }
+
+TEST_CASE("Interaction Event Test", "[elias]") {
+  sgpmode::SymConfigSGP config;
+  config.SYM_LIMIT(1);
+  config.TASK_IO_BANK_SIZE(10);
+  test_utils::SetWellMixed(config, 1, 0);
+  config.SEED(2312);
+  config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+  config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+  config.TASK_PROFILE_MODE("self-all");
+  
+
+  emp::Random random(config.SEED());
+  world_t world(random, &config);
+
+  world.Setup();
+
+  emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config);
+  emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+
+  host->AddSymbiont(symbiont);
+  
+  WHEN("A host gets a mutualistic health interaction event") {
+    config.ENABLE_HEALTH(1);
+    sgp_host_t::InteractionEvent new_interaction_event = {1,-1,0};
+    host->interaction_event_queue.push_back(new_interaction_event);
+    
+    WHEN("Lag time is 1 update and 1 updates passes"){
+      config.LAG_TIME(1);
+      THEN("Before the first update host's interaction queue has 1 event"){
+        REQUIRE(host->interaction_event_queue.size() == 1);
+      }
+      symbiont->GetHardware().GetCPUState().GainCPUCycles(1);
+      host->ProcessInteractionQueue(1);
+      THEN("The first update host's interaction queue has 0 events"){
+        REQUIRE(host->interaction_event_queue.size() == 0);
+        REQUIRE(host->GetHardware().GetCPUState().GetCPUCyclesToExec() == 1);
+        REQUIRE(symbiont->GetHardware().GetCPUState().GetCPUCyclesToExec() == 0);
+      }
+    }
+  }
+
+  WHEN("A host gets a parasitic health interaction event") {
+    config.ENABLE_HEALTH(1);
+    sgp_host_t::InteractionEvent new_interaction_event = {-1,1,0};
+    host->interaction_event_queue.push_back(new_interaction_event);
+    
+    WHEN("Lag time is 1 update and 1 updates passes"){
+      config.LAG_TIME(1);
+      THEN("Before the first update host's interaction queue has 1 event"){
+        REQUIRE(host->interaction_event_queue.size() == 1);
+      }
+      host->GetHardware().GetCPUState().GainCPUCycles(1);
+      host->ProcessInteractionQueue(1);
+      THEN("The first update host's interaction queue has 0 events"){
+        REQUIRE(host->interaction_event_queue.size() == 0);
+        REQUIRE(host->GetHardware().GetCPUState().GetCPUCyclesToExec() == 0);
+        REQUIRE(symbiont->GetHardware().GetCPUState().GetCPUCyclesToExec() == 1);
+      }
+    }
+  }
+
+
+  WHEN("A host gets a mutualistic nutrient interaction event") {
+    config.ENABLE_NUTRIENT(1);
+    sgp_host_t::InteractionEvent new_interaction_event = {1,-1,0};
+    host->interaction_event_queue.push_back(new_interaction_event);
+    symbiont->AddPoints(1);
+    
+    WHEN("Lag time is 1 update and 1 updates passes"){
+      config.LAG_TIME(1);
+      THEN("Before the first update host's interaction queue has 1 event"){
+        REQUIRE(host->interaction_event_queue.size() == 1);
+      }
+      host->ProcessInteractionQueue(1);
+      THEN("The first update host's interaction queue has 0 events"){
+        REQUIRE(host->interaction_event_queue.size() == 0);
+        REQUIRE(host->GetPoints() == 1);
+        REQUIRE(symbiont->GetPoints() == 0);
+      }
+    }
+  }
+
+  WHEN("A host gets a parasitic nutrient interaction event") {
+    config.ENABLE_NUTRIENT(1);
+    sgp_host_t::InteractionEvent new_interaction_event = {-1,1,0};
+    host->interaction_event_queue.push_back(new_interaction_event);
+    host->AddPoints(1);
+    
+    WHEN("Lag time is 1 update and 1 updates passes"){
+      config.LAG_TIME(1);
+      THEN("Before the first update host's interaction queue has 1 event"){
+        REQUIRE(host->interaction_event_queue.size() == 1);
+      }
+      host->ProcessInteractionQueue(1);
+      THEN("The first update host's interaction queue has 0 events"){
+        REQUIRE(host->interaction_event_queue.size() == 0);
+        REQUIRE(host->GetPoints() == 0);
+        REQUIRE(symbiont->GetPoints() == 1);
+      }
+    }
+  }
+
+}

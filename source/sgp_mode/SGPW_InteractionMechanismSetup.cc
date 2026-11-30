@@ -153,9 +153,18 @@ namespace sgpmode {
           // Set parasite CPU cycles
           // - Open question to how we want to do this
           sym_state.SetCPUCyclesToExec((size_t)(sgp_config.PARASITE_BASE_CYCLE_PROP() * sgp_config.CYCLES_PER_UPDATE()));
-          // Adjust sym and host states
-          sym_state.GainCPUCycles(sgp_config.PARASITE_CYCLE_STEAL_MULTIPLIER() * sym_steal);
-          host_state.LoseCPUCycles(sym_steal);
+          if(sgp_config.LAG_TIME() > 0){
+            size_t host_lost_amount = sym_steal;
+            size_t sym_gain_amount = sym_steal*sgp_config.PARASITE_CYCLE_STEAL_MULTIPLIER();
+            sgp_host_t::InteractionEvent new_interaction_event = {host_lost_amount,sym_gain_amount,GetUpdate()};
+            host.interaction_event_queue.push_back(new_interaction_event);
+
+          }
+          else{
+            // Adjust sym and host states
+            sym_state.GainCPUCycles(sgp_config.PARASITE_CYCLE_STEAL_MULTIPLIER() * sym_steal);
+            host_state.LoseCPUCycles(sym_steal);
+          }
         }
       );
     } else if (GetHealthSymType() == health_sym_mode_t::INTERACTION_VALUE_BASED) {
@@ -798,6 +807,7 @@ namespace sgpmode {
       }
 
       double point_difference_from_syms = 0;
+      double sym_task_point = 0;
       if (task_matching_sym_count > 0) {
         for (size_t endosym_i = 0; endosym_i < syms.size(); ++endosym_i) {
 
@@ -810,15 +820,27 @@ namespace sgpmode {
 
           const emp::BitVector& endosym_task_profile = fun_get_sym_task_profile(*cur_symbiont);
           bool sym_performed = endosym_task_profile.Get(task_id);
+          
           if (sym_performed) {
-            double sym_task_point = CalcSymNutrientInteraction(host,*cur_symbiont, task_value_before, task_id,task_matching_sym_count);
+            sym_task_point = CalcSymNutrientInteraction(host,*cur_symbiont, task_value_before, task_id,task_matching_sym_count);
             point_difference_from_syms += CalcHostNutrientInteraction(host, *cur_symbiont, task_value_before, task_id,task_matching_sym_count);
-            cur_symbiont->AddPoints(sym_task_point);
+            
+            if(sgp_config.LAG_TIME() == 0){
+              cur_symbiont->AddPoints(sym_task_point);
+            }
 
           }
         }
       }
-      host.AddPoints(task_value_before+point_difference_from_syms);
+      if(sgp_config.LAG_TIME() == 0){
+        host.AddPoints(task_value_before+point_difference_from_syms);
+        
+      }
+      else{
+        host.AddPoints(task_value_before);
+        sgp_host_t::InteractionEvent new_interaction_event = {point_difference_from_syms,sym_task_point,GetUpdate()};
+        host.interaction_event_queue.push_back(new_interaction_event);
+      }
     };
   }
 

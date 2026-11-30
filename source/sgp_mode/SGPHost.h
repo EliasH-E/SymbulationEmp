@@ -263,14 +263,14 @@ public:
       if(sgp_config->ENABLE_NUTRIENT()){
         double point_diff_host = current_event.host_magnitude;
         if(current_event.host_magnitude < 0){
-          point_diff_host = emp::Min(GetPoints(),current_event.host_magnitude);
+          point_diff_host = emp::Min(GetPoints(),point_diff_host*-1)*-1;
         }
         AddPoints(point_diff_host);
         emp::vector<emp::Ptr<Organism>>& syms = GetSymbionts();
         for (size_t endosym_i = 0; endosym_i < syms.size(); ++endosym_i) {
           double point_diff_sym = current_event.sym_magnitude;
           if(current_event.sym_magnitude < 0){
-            point_diff_sym = emp::Min( syms[endosym_i]->GetPoints(),current_event.host_magnitude);
+            point_diff_sym = emp::Min( syms[endosym_i]->GetPoints(),point_diff_sym*-1)*-1;
           }
           syms[endosym_i]->AddPoints(point_diff_sym);
 
