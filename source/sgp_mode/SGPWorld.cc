@@ -261,54 +261,6 @@ SGPWorld::mutator_t SGPWorld::GetMutator(){
   return mutator;
 }
 
-void SGPWorld::SymDonateToHost(Organism& from_sym, Organism& to_host) {
-  emp_assert(!from_sym.IsHost());
-  emp_assert(to_host.IsHost());
-  // NOTE - could make this a configurable functor if we think
-  //        that different config settings will need different donate logic.
-  // NOTE - could static cast sym to sgp_sym, host to sgp_host if necessary
-  sgp_sym_t& sym = static_cast<sgp_sym_t&>(from_sym);
-  sgp_host_t& host = static_cast<sgp_host_t&>(to_host);
-
-  // Donate X% of the total points of the symbiont-host system
-  // This way, a sym can donate e.g. 40 or 60 percent of their points in a
-  // couple of instructions
-  const double sym_points = sym.GetPoints();
-  const double to_donate = emp::Min(
-    sym_points,
-    (sym_points + host.GetPoints()) * sgp_config.SYM_DONATE_PROP()
-  );
-  // TODO - Protect for threaded implementation
-  // TODO - setup data tracking
-  // state.world->GetSymDonatedDataNode().WithMonitor(
-  //   [=](auto &m) { m.AddDatum(to_donate); });
-
-  // Adjust host/sym points accordingly
-  host.AddPoints(to_donate);
-  sym.DecPoints(to_donate);
-}
-
-void SGPWorld::SymStealFromHost(Organism& to_sym, Organism& from_host) {
-  emp_assert(!to_sym.IsHost());
-  emp_assert(from_host.IsHost());
-  // NOTE - could make this a configurable functor if we think
-  //        that different config settings will need different steal logic.
-  // NOTE - could static cast sym to sgp_sym, host to sgp_host if necessary
-  sgp_sym_t& sym = static_cast<sgp_sym_t&>(to_sym);
-  sgp_host_t& host = static_cast<sgp_host_t&>(from_host);
-
-  const double to_steal = emp::Min(
-    host.GetPoints(),
-    (sym.GetPoints() + host.GetPoints()) * sgp_config.SYM_STEAL_PROP()
-  );
-  // TODO - make safe for threading mode + setup data tracking
-  // state.world->GetSymStolenDataNode().WithMonitor(
-  //   [=](auto &m) { m.AddDatum(to_steal); });
-
-  host.DecPoints(to_steal);
-  sym.AddPoints(to_steal);
-}
-
 void SGPWorld::FreeLivingSymDoInfect(Organism& sym) {
   emp_assert(!sym.IsHost());
   emp_assert(sgp_config.SYM_LIMIT() >= 0);

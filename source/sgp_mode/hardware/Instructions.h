@@ -170,24 +170,6 @@ INST(JumpIfEq, {
 // });
 
 // BOOKMARK
-// TODO - Donate / Steal instructions
-INST(Donate, {
-  // This instruction does nothing if executed by a host or if this is a symbiont
-  // without a host.
-  if (state.IsHost() || !state.HasHost()) {
-    return;
-  }
-  // If we're here, we know that we have a symbiont with a host.
-  state.GetWorld().SymDonateToHost(state.GetOrg(), state.GetHost());
-});
-
-INST(Steal, {
-  // This instruction does nothing if executed by a
-  if (state.IsHost() || !state.HasHost()) {
-    return;
-  }
-  state.GetWorld().SymStealFromHost(state.GetOrg(), state.GetHost());
-});
 
 // Only active if free living sym mode turned on
 INST(Infect, {

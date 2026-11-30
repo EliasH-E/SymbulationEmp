@@ -1006,8 +1006,6 @@ public:
   */
   mutator_t GetMutator();
 
-  void SymDonateToHost(Organism& from_sym, Organism& to_host);
-  void SymStealFromHost(Organism& to_sym, Organism& from_host);
   void FreeLivingSymDoInfect(Organism& sym);
 
   std::optional<emp::WorldPosition> FindHostForHorizontalTrans(

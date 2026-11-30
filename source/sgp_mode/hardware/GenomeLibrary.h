@@ -41,8 +41,6 @@ using Library = sgpl::OpLibrary<
   inst::JumpIfNEq,
   inst::JumpIfLess,
   inst::JumpIfEq,
-  inst::Donate,
-  inst::Steal,
   inst::Infect,
   inst::SenseTask,
   sgpl::global::Anchor
@@ -53,10 +51,9 @@ namespace lib_info {
     {"Nop-0", 0},     {"ShiftLeft", 1}, {"ShiftRight", 1}, {"Increment", 1},
     {"Decrement", 1}, {"Push", 1},      {"Pop", 1},        {"SwapStack", 0},
     {"Swap", 2},      {"Add", 3},       {"Subtract", 3},   {"Nand", 3},
-    {"Reproduce", 0}, {"PrivateIO", 1}, {"SharedIO", 1},   {"Donate", 0},
-    {"Reuptake", 1},  {"Steal", 0},     {"Infect", 0}, {"DynamicInst", 3},
-    {"SenseTask", 2},
-    {"IO", 1}
+    {"Reproduce", 0}, {"PrivateIO", 1}, {"SharedIO", 1},
+    {"Reuptake", 1}, {"Infect", 0}, {"DynamicInst", 3},
+    {"SenseTask", 2}, {"IO", 1}
   };
 }
 
