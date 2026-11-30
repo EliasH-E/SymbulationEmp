@@ -103,23 +103,6 @@ void SGPWorld::Setup() {
 
 void SGPWorld::DisableConfigurableInstructions() {
 
-  // Knock out any mode-related instructions that shouldn't be active for this run
-  if (!sgp_config.DONATION_STEAL_INST()) {
-    // Knockout donate instruction
-    del_inst(
-      opcode_rectifier.mapper.begin(),
-      opcode_rectifier.mapper.end(),
-      Library::GetOpCode("Donate"),
-      Library::GetSize()
-    );
-    // Knockout steal instruction
-    del_inst(
-      opcode_rectifier.mapper.begin(),
-      opcode_rectifier.mapper.end(),
-      Library::GetOpCode("Steal"),
-      Library::GetSize()
-    );
-  }
 
   // If free-living symbionts are disabled, disable the infect instruction
   if (!sgp_config.FREE_LIVING_SYMS()) {

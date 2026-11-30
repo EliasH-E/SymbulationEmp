@@ -497,7 +497,6 @@ TEST_CASE("Test freeliving symbiont instructions", "[sgp]") {
   config.START_MOI(0);
   config.TASK_IO_UNIQUE_OUTPUT(true);
   config.TASK_IO_BANK_SIZE(10);
-  config.SYM_DONATE_PROP(0.5);
   config.FREE_LIVING_SYMS(true);
   config.SYM_LIMIT(1);
   config.PHAGE_EXCLUDE(false);
