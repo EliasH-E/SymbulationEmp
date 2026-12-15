@@ -653,23 +653,80 @@ TEST_CASE("Example program files regenerate identically", "[sgp][sgp-unit]"){
       const std::string json_str = builder.MakeJsonString(
         builder.CreateNotProgram(program_len)
       );
-      THEN("its content matches the checked-in example file"){
-        REQUIRE(
-          json_str
-          == ReadFileContents("example-settings-cfg/NotProgram100.json")
-        );
+
+      const std::string file_str = ReadFileContents("example-settings-cfg/NotProgram100.json");
+      int current_generated_pos = 0;
+      int current_file_pos = 0;
+
+
+      std::vector<std::string> generated_file_vector;
+      while(json_str.find("\n", current_generated_pos) != std::string::npos){
+        int next_pos = json_str.find("\n", current_generated_pos);
+        std::string new_line = json_str.substr(current_generated_pos, next_pos-current_generated_pos);
+        generated_file_vector.push_back(new_line);
+        current_generated_pos = next_pos+1;
       }
+
+      std::vector<std::string> stored_file_vector;
+      while(file_str.find("\n", current_file_pos) != std::string::npos){
+        int next_pos = file_str.find("\n", current_file_pos);
+        std::string new_line = file_str.substr(current_file_pos, next_pos-current_file_pos);
+        stored_file_vector.push_back(new_line);
+        current_file_pos = next_pos+1;
+      }
+
+      THEN("The generated file has the same number of lines as the example file"){
+        REQUIRE(generated_file_vector.size() == stored_file_vector.size());
+      }
+
+      THEN("its content matches the checked-in example file"){
+        for(int i = 0; i < generated_file_vector.size(); i++){
+          std::string require_message = "its content on line " + std::to_string(i+1) + " matches the checked-in example file";
+          THEN(require_message){
+            REQUIRE(generated_file_vector[i] == stored_file_vector[i]);
+          }
+        }
+      }
+      
     }
 
     WHEN("ReproProgram100.json is regenerated"){
       const std::string json_str = builder.MakeJsonString(
         builder.CreateReproProgram(program_len)
       );
+
+      const std::string file_str = ReadFileContents("example-settings-cfg/ReproProgram100.json");
+      int current_generated_pos = 0;
+      int current_file_pos = 0;
+
+
+      std::vector<std::string> generated_file_vector;
+      while(json_str.find("\n", current_generated_pos) != std::string::npos){
+        int next_pos = json_str.find("\n", current_generated_pos);
+        std::string new_line = json_str.substr(current_generated_pos, next_pos-current_generated_pos);
+        generated_file_vector.push_back(new_line);
+        current_generated_pos = next_pos+1;
+      }
+
+      std::vector<std::string> stored_file_vector;
+      while(file_str.find("\n", current_file_pos) != std::string::npos){
+        int next_pos = file_str.find("\n", current_file_pos);
+        std::string new_line = file_str.substr(current_file_pos, next_pos-current_file_pos);
+        stored_file_vector.push_back(new_line);
+        current_file_pos = next_pos+1;
+      }
+
+      THEN("The generated file has the same number of lines as the example file"){
+        REQUIRE(generated_file_vector.size() == stored_file_vector.size());
+      }
+
       THEN("its content matches the checked-in example file"){
-        REQUIRE(
-          json_str
-          == ReadFileContents("example-settings-cfg/ReproProgram100.json")
-        );
+        for(int i = 0; i < generated_file_vector.size(); i++){
+          std::string require_message = "its content on line " + std::to_string(i+1) + " matches the checked-in example file";
+          THEN(require_message){
+            REQUIRE(generated_file_vector[i] == stored_file_vector[i]);
+          }
+        }
       }
     }
 
@@ -677,24 +734,81 @@ TEST_CASE("Example program files regenerate identically", "[sgp][sgp-unit]"){
       const std::string json_str = builder.MakeJsonString(
         builder.CreateNotNandProgram(program_len)
       );
-      THEN("its content matches the checked-in example file"){
-        REQUIRE(
-          json_str
-          == ReadFileContents("example-settings-cfg/NotNandProgram100.json")
-        );
+      const std::string file_str = ReadFileContents("example-settings-cfg/NotNandProgram100.json");
+      int current_generated_pos = 0;
+      int current_file_pos = 0;
+
+
+      std::vector<std::string> generated_file_vector;
+      while(json_str.find("\n", current_generated_pos) != std::string::npos){
+        int next_pos = json_str.find("\n", current_generated_pos);
+        std::string new_line = json_str.substr(current_generated_pos, next_pos-current_generated_pos);
+        generated_file_vector.push_back(new_line);
+        current_generated_pos = next_pos+1;
       }
+
+      std::vector<std::string> stored_file_vector;
+      while(file_str.find("\n", current_file_pos) != std::string::npos){
+        int next_pos = file_str.find("\n", current_file_pos);
+        std::string new_line = file_str.substr(current_file_pos, next_pos-current_file_pos);
+        stored_file_vector.push_back(new_line);
+        current_file_pos = next_pos+1;
+      }
+
+      THEN("The generated file has the same number of lines as the example file"){
+        REQUIRE(generated_file_vector.size() == stored_file_vector.size());
+      }
+
+      THEN("its content matches the checked-in example file"){
+        for(int i = 0; i < generated_file_vector.size(); i++){
+          std::string require_message = "its content on line " + std::to_string(i+1) + " matches the checked-in example file";
+          THEN(require_message){
+            REQUIRE(generated_file_vector[i] == stored_file_vector[i]);
+          }
+        }
+      }
+
     }
 
     WHEN("NandProgram100.json is regenerated"){
       const std::string json_str = builder.MakeJsonString(
         builder.CreateNandProgram(program_len)
       );
-      THEN("its content matches the checked-in example file"){
-        REQUIRE(
-          json_str
-          == ReadFileContents("example-settings-cfg/NandProgram100.json")
-        );
+
+      const std::string file_str = ReadFileContents("example-settings-cfg/NandProgram100.json");
+      int current_generated_pos = 0;
+      int current_file_pos = 0;
+
+
+      std::vector<std::string> generated_file_vector;
+      while(json_str.find("\n", current_generated_pos) != std::string::npos){
+        int next_pos = json_str.find("\n", current_generated_pos);
+        std::string new_line = json_str.substr(current_generated_pos, next_pos-current_generated_pos);
+        generated_file_vector.push_back(new_line);
+        current_generated_pos = next_pos+1;
       }
+
+      std::vector<std::string> stored_file_vector;
+      while(file_str.find("\n", current_file_pos) != std::string::npos){
+        int next_pos = file_str.find("\n", current_file_pos);
+        std::string new_line = file_str.substr(current_file_pos, next_pos-current_file_pos);
+        stored_file_vector.push_back(new_line);
+        current_file_pos = next_pos+1;
+      }
+
+      THEN("The generated file has the same number of lines as the example file"){
+        REQUIRE(generated_file_vector.size() == stored_file_vector.size());
+      }
+
+      THEN("its content matches the checked-in example file"){
+        for(int i = 0; i < generated_file_vector.size(); i++){
+          std::string require_message = "its content on line " + std::to_string(i+1) + " matches the checked-in example file";
+          THEN(require_message){
+            REQUIRE(generated_file_vector[i] == stored_file_vector[i]);
+          }
+        }
+      }
+      
     }
   }
 }
