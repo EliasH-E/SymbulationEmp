@@ -176,6 +176,13 @@ public:
    */
   void LineageLength(size_t _in) { reproductions = _in; }
 
+  /**
+   * Input: The number of points to be removed from the host
+   *
+   * Output: None
+   *
+   * Purpose: To decrement the number of points a host has, clamped to 0
+   */
   void DecPoints(double amt) {
     points -= amt;
 
@@ -184,6 +191,14 @@ public:
     }
   }
 
+  /**
+   * Input: The number of points to give the host
+   *
+   * Output: None
+   *
+   * Purpose: To give host points, generally on the completion of tasks or from symbionts.
+   * Also used with negative inputs as an alternative to DecPoints.
+   */
   void AddPoints(double amt) {
     points += amt;
 
@@ -192,10 +207,24 @@ public:
     }
   }
 
+  /**
+   * Input: None.
+   *
+   * Output: Number of matching Symbionts
+   *
+   * Purpose: To get the number of symbionts the host matches with
+   */
   size_t GetCountofMatchingSymsToInteractWith(){
     return matching_syms_to_interact_with;
   }
 
+  /**
+   * Input: New number of matching symbionts.
+   *
+   * Output: None
+   *
+   * Purpose: To set the number of symbionts the host currently matches with
+   */
   void SetCountofMatchingSymsToInteractWith(size_t new_matching_count){
     matching_syms_to_interact_with = new_matching_count;
   }
@@ -220,6 +249,13 @@ public:
   hw_t& GetHardware() { return hardware; }
   const hw_t& GetHardware() const { return hardware; }
 
+  /**
+   * Input: None
+   *
+   * Output: The Program associated with this host.
+   *
+   * Purpose: Allows accessing the host's program from its CPU.
+   */
   const program_t& GetProgram() const { return hardware.GetProgram(); }
   program_t& GetProgram() { return hardware.GetProgram(); }
 
@@ -472,21 +508,20 @@ public:
 
 
 
-  /**
-    * Input: None.
-    *
-    * Output: A new host baby of the current host, mutated.
-    *
-    * Purpose: To create a new baby host and reset this host's points to 0.
-    */
-  emp::Ptr<Organism> Reproduce() {
-    emp::Ptr<this_t> host_offspring = static_cast<this_t*>(Host::Reproduce().Raw());
+  /*
+  * Input: the offspring of the host
+  *
+  * Output: None.
+  *
+  * Purpose: Sets up the offspring with the correct lineage length and tasks performed.
+  */
+  void SetupOffspring(emp::Ptr<this_t> host_offspring) {
+
     auto& offspring_hw = host_offspring->GetHardware();
     auto& offspring_cpu_state = offspring_hw.GetCPUState();
     auto& cpu_state = hardware.GetCPUState();
 
     host_offspring->LineageLength(reproductions + 1);
-    cpu_state.SetCPUCyclesSinceRepro(0);
     offspring_cpu_state.SetCPUCyclesSinceRepro(0);
     // Offspring needs to be given parent's (this) task profile
     offspring_cpu_state.SetParentTasksPerformed(
@@ -495,15 +530,21 @@ public:
     offspring_cpu_state.SetParentFirstTaskPerformed(
       cpu_state.GetFirstTaskPerformed()
     );
+  }
 
-    // NOTE - Discuss how we use this information + how it's updated
-    // NOTE - This was previously behind a config setting; do we want to re-add
-    //        ability to turn off this tracking?
-    // NOTE - Could have the systematics manager track this?
-    // TODO - move the lineage tracking logic into its own struct / functions
-    // Update "lineage" information:
-    // - lineage task loss / gain
-    // - lineage divergence / convergence toward parent's partner
+  /*
+  * Input: the offspring of the host
+  *
+  * Output: None.
+  *
+  * Purpose: Calculates the lineage information, and the convergence/divergence data for the new offspring.
+  */
+  void CollectLineageData(emp::Ptr<this_t> host_offspring){
+
+    auto& offspring_hw = host_offspring->GetHardware();
+    auto& offspring_cpu_state = offspring_hw.GetCPUState();
+    auto& cpu_state = hardware.GetCPUState();
+
     const size_t num_tasks = offspring_cpu_state.GetNumTasks();
     emp_assert(num_tasks == cpu_state.GetNumTasks());
     for (size_t task_id = 0; task_id < num_tasks; ++task_id) {
@@ -547,6 +588,31 @@ public:
         cur_task_diverge_partner + (size_t)diverges
       );
     }
+
+  }
+
+  /**
+    * Input: None.
+    *
+    * Output: A new host baby of the current host, mutated.
+    *
+    * Purpose: To create a new baby host and reset this host's points to 0.
+    */
+  emp::Ptr<Organism> Reproduce() {
+    cpu_state.SetCPUCyclesSinceRepro(0);
+    emp::Ptr<this_t> host_offspring = static_cast<this_t*>(Host::Reproduce().Raw());
+
+    SetupOffspring(host_offspring);
+    // NOTE - Discuss how we use this information + how it's updated
+    // NOTE - This was previously behind a config setting; do we want to re-add
+    //        ability to turn off this tracking?
+    // NOTE - Could have the systematics manager track this?
+    // TODO - move the lineage tracking logic into its own struct / functions
+    // Update "lineage" information:
+    // - lineage task loss / gain
+    // - lineage divergence / convergence toward parent's partner
+    
+    CollectLineageData(host_offspring);
     // This organism reproduced, reset repro state.
     hardware.GetCPUState().ResetReproState();
 
@@ -593,7 +659,9 @@ public:
 
   /*
    *Input: None
+   *
    *Output: None
+   *
    *Purpose: To update the host's counter for the number of their symbionts that they task match with
    */
   void UpdateSymMatchCount(){
