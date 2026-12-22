@@ -515,20 +515,15 @@ public:
   *
   * Purpose: Sets up the offspring with the correct lineage length and tasks performed.
   */
-  void SetupOffspring(emp::Ptr<this_t> host_offspring) {
+  void SetupOffspring( CPUState<world_t>& offspring_cpu_state, CPUState<world_t>& parent_cpu_state) {
 
-    auto& offspring_hw = host_offspring->GetHardware();
-    auto& offspring_cpu_state = offspring_hw.GetCPUState();
-    auto& cpu_state = hardware.GetCPUState();
 
-    host_offspring->LineageLength(reproductions + 1);
-    offspring_cpu_state.SetCPUCyclesSinceRepro(0);
     // Offspring needs to be given parent's (this) task profile
     offspring_cpu_state.SetParentTasksPerformed(
-      cpu_state.GetTasksPerformed()
+      parent_cpu_state.GetTasksPerformed()
     );
     offspring_cpu_state.SetParentFirstTaskPerformed(
-      cpu_state.GetFirstTaskPerformed()
+      parent_cpu_state.GetFirstTaskPerformed()
     );
   }
 
@@ -539,33 +534,31 @@ public:
   *
   * Purpose: Calculates the lineage information, and the convergence/divergence data for the new offspring.
   */
-  void CollectLineageData(emp::Ptr<this_t> host_offspring){
+  void CollectLineageData(CPUState<world_t>& offspring_cpu_state, CPUState<world_t>& parent_cpu_state){
 
-    auto& offspring_hw = host_offspring->GetHardware();
-    auto& offspring_cpu_state = offspring_hw.GetCPUState();
-    auto& cpu_state = hardware.GetCPUState();
+
 
     const size_t num_tasks = offspring_cpu_state.GetNumTasks();
-    emp_assert(num_tasks == cpu_state.GetNumTasks());
+    emp_assert(num_tasks == parent_cpu_state.GetNumTasks());
     for (size_t task_id = 0; task_id < num_tasks; ++task_id) {
-      const bool performed_task = cpu_state.GetTaskPerformed(task_id);
-      const bool parent_performed_task = cpu_state.GetParentTaskPerformed(task_id);
+      const bool performed_task = parent_cpu_state.GetTaskPerformed(task_id);
+      const bool parent_performed_task = parent_cpu_state.GetParentTaskPerformed(task_id);
 
       // Offspring gains susceptibility to be infected by sym with this task
       const bool task_gain = performed_task && !parent_performed_task;
       const bool task_loss = !performed_task && parent_performed_task;
       offspring_cpu_state.SetLineageTaskGainCount(
         task_id,
-        cpu_state.GetLineageTaskGainCount(task_id) + (size_t)task_gain
+        parent_cpu_state.GetLineageTaskGainCount(task_id) + (size_t)task_gain
       );
       offspring_cpu_state.SetLineageTaskLossCount(
         task_id,
-        cpu_state.GetLineageTaskLossCount(task_id) + (size_t)task_loss
+        parent_cpu_state.GetLineageTaskLossCount(task_id) + (size_t)task_loss
       );
 
       // Divergence / convergence toward parent's partner
-      const size_t cur_task_diverge_partner = cpu_state.GetLineageTaskDivergeFromPartner(task_id);
-      const size_t cur_task_converge_partner = cpu_state.GetLineageTaskConvergeToPartner(task_id);
+      const size_t cur_task_diverge_partner = parent_cpu_state.GetLineageTaskDivergeFromPartner(task_id);
+      const size_t cur_task_converge_partner = parent_cpu_state.GetLineageTaskConvergeToPartner(task_id);
       // NOTE - is this info on the offspring's convergence/divergence or info on *this* host's convergence/divergence?
       bool converges = false;
       bool diverges = false;
@@ -599,10 +592,18 @@ public:
     * Purpose: To create a new baby host and reset this host's points to 0.
     */
   emp::Ptr<Organism> Reproduce() {
-    cpu_state.SetCPUCyclesSinceRepro(0);
-    emp::Ptr<this_t> host_offspring = static_cast<this_t*>(Host::Reproduce().Raw());
 
-    SetupOffspring(host_offspring);
+    emp::Ptr<this_t> host_offspring = static_cast<this_t*>(Host::Reproduce().Raw());
+    host_offspring->LineageLength(reproductions + 1);
+    auto& offspring_hw = host_offspring->GetHardware();
+    auto& offspring_cpu_state = offspring_hw.GetCPUState();
+
+    auto& parent_cpu_state = hardware.GetCPUState();
+    parent_cpu_state.SetCPUCyclesSinceRepro(0);
+    offspring_cpu_state.SetCPUCyclesSinceRepro(0);
+
+    SetupOffspring(offspring_cpu_state, parent_cpu_state);
+    
     // NOTE - Discuss how we use this information + how it's updated
     // NOTE - This was previously behind a config setting; do we want to re-add
     //        ability to turn off this tracking?
@@ -611,8 +612,8 @@ public:
     // Update "lineage" information:
     // - lineage task loss / gain
     // - lineage divergence / convergence toward parent's partner
-    
-    CollectLineageData(host_offspring);
+  
+    CollectLineageData(offspring_cpu_state, parent_cpu_state);
     // This organism reproduced, reset repro state.
     hardware.GetCPUState().ResetReproState();
 
