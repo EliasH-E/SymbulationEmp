@@ -281,6 +281,69 @@ public:
     return result;
   }
 
+
+  /*
+   * Input: None.
+   *
+   * Output: None.
+   *
+   * Purpose: Gives each livinb symbiont the number of cycles that they should receive this update
+   */
+  void AssignSymbiontsBaseCycles(){
+    emp::vector<emp::Ptr<Organism>>& syms = GetSymbionts();
+    for (size_t endosym_i = 0; endosym_i < syms.size(); ++endosym_i) {
+
+      //This ensures that which symbiont is the starting symbiont rotates each update
+      size_t sym_index = (endosym_i + my_world->GetUpdate()) % syms.size();
+
+      emp_assert(!(syms[sym_index]->IsHost()));
+      emp::Ptr<sgp_sym_t> cur_symbiont = static_cast<sgp_sym_t*>(syms[sym_index].Raw());
+      const bool dead = cur_symbiont->GetDead();
+      // Skip if dead
+      if (dead) {
+        continue;
+      }
+      // Endosymbiont gains baseline number of CPU cycles
+      cur_symbiont->GetHardware().GetCPUState().GainCPUCycles(
+        sgp_config->CYCLES_PER_UPDATE()
+      );
+      my_world->TriggerBeforeEndoSymHostProcessSig(
+        {endosym_i + 1, GetLocation().GetIndex()},
+        *cur_symbiont,
+        this
+      );
+    }
+  }
+
+  /*
+   * Input: the number of steps the host should execute, the current position of the host
+   *
+   * Output: the status of the function, -1 being the host has died at some point in the process
+   *
+   * Purpose: Runs the program of the host for the specified number of steps and signals reproduction attempts
+   */
+  int ProcessCPUSteps(size_t cycles_to_exec, emp::WorldPosition pos){
+    for (size_t i = 0; i < cycles_to_exec; ++i) {
+      if (GetDead()) {
+        return -1;
+      }
+      // TODO - do we need to update org location every update? (this was being done in RunCPUStep every cpu step)
+      // Execute 1 CPU cycle
+      GetHardware().RunCPUStep(1);
+      // Did host attempt to reproduce?
+      // NOTE - could move into a signal response
+      // NOTE - want to handle this after every clock cycle?
+      if (GetHardware().GetCPUState().ReproAttempt()) {
+        // upside to handling this here: we have direct access to organism
+        AttemptReproduction(pos);
+      }
+
+      my_world->TriggerAfterHostCPUStep(*this);
+      // NOTE - Check death here?
+    }
+
+    return 0;
+  }
   /**
    * Input: The location of the host.
    *
@@ -308,29 +371,8 @@ public:
 
     UpdateSymMatchCount();
 
-    emp::vector<emp::Ptr<Organism>>& syms = GetSymbionts();
-    for (size_t endosym_i = 0; endosym_i < syms.size(); ++endosym_i) {
+    AssignSymbiontsBaseCycles();
 
-      //This ensures that which symbiont is the starting symbiont rotates each update
-      size_t sym_index = (endosym_i + my_world->GetUpdate()) % syms.size();
-
-      emp_assert(!(syms[sym_index]->IsHost()));
-      emp::Ptr<sgp_sym_t> cur_symbiont = static_cast<sgp_sym_t*>(syms[sym_index].Raw());
-      const bool dead = cur_symbiont->GetDead();
-      // Skip if dead
-      if (dead) {
-        continue;
-      }
-      // Endosymbiont gains baseline number of CPU cycles
-      cur_symbiont->GetHardware().GetCPUState().GainCPUCycles(
-        sgp_config->CYCLES_PER_UPDATE()
-      );
-      my_world->TriggerBeforeEndoSymHostProcessSig(
-        {endosym_i + 1, GetLocation().GetIndex()},
-        *cur_symbiont,
-        this
-      );
-    }
     my_world->TriggerBeforeHostCPUExec(*this);
 
     // Host may have died as a result of this signal.
@@ -344,24 +386,12 @@ public:
     // Execute organism hardware according to cycles_to_exec
     // NOTE - Discuss possibility of host dying because of instruction executions.
     //        As-is, still run hardware forward full amount regardless
-    for (size_t i = 0; i < cycles_to_exec; ++i) {
-      if (GetDead()) {
-        return;
-      }
-      // TODO - do we need to update org location every update? (this was being done in RunCPUStep every cpu step)
-      // Execute 1 CPU cycle
-      GetHardware().RunCPUStep(1);
-      // Did host attempt to reproduce?
-      // NOTE - could move into a signal response
-      // NOTE - want to handle this after every clock cycle?
-      if (GetHardware().GetCPUState().ReproAttempt()) {
-        // upside to handling this here: we have direct access to organism
-        AttemptReproduction(pos);
-      }
-
-      my_world->TriggerAfterHostCPUStep(*this);
-      // NOTE - Check death here?
+    
+    int result = ProcessCPUSteps(cycles_to_exec, pos);
+    if(result == -1){
+      return;
     }
+    
     my_world->TriggerAfterHostCPUExec(*this);
     // Handle any endosymbionts (configurable at setup-time)
     // NOTE - is there any reason that this might need to be a functor?
@@ -509,7 +539,7 @@ public:
 
 
   /*
-  * Input: the offspring of the host
+  * Input: The cpu state of the offspring of the host and the cpu state of the host itself
   *
   * Output: None.
   *
@@ -528,11 +558,11 @@ public:
   }
 
   /*
-  * Input: the offspring of the host
+  * Input: The cpu state of the offspring of the host and the cpu state of the host itself
   *
   * Output: None.
   *
-  * Purpose: Calculates the lineage information, and the convergence/divergence data for the new offspring.
+  * Purpose: Calculates and records the lineage information of the new offspring
   */
   void CollectLineageData(CPUState<world_t>& offspring_cpu_state, CPUState<world_t>& parent_cpu_state){
 
@@ -603,7 +633,7 @@ public:
     offspring_cpu_state.SetCPUCyclesSinceRepro(0);
 
     SetupOffspring(offspring_cpu_state, parent_cpu_state);
-    
+
     // NOTE - Discuss how we use this information + how it's updated
     // NOTE - This was previously behind a config setting; do we want to re-add
     //        ability to turn off this tracking?
